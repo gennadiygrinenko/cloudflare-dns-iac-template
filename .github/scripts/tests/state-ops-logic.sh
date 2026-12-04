@@ -105,6 +105,20 @@ run_op import-domain nosuchzone acme-corp.io
 check "a missing zone directory fails"              "1"   "$?"
 teardown
 
+# The names reach a path, a URL query and a regular expression.
+setup
+mkdir -p "${WORK}/repo/envs/cloudflare/elsewhere"
+run_op import-domain ../elsewhere acme-corp.io
+check "a zone that climbs out of zones/ fails"      "1"   "$?"
+run_op import-domain acme 'acme-corp.io&account.id=1'
+check "a domain carrying a query parameter fails"   "1"   "$?"
+run_op remove-domain acme '.*'
+check "a domain that is a pattern fails"            "1"   "$?"
+run_op move-domain acme acme-corp.io ../elsewhere
+check "a source zone that climbs out fails"         "1"   "$?"
+check "and none of them reached terragrunt"         "0"   "$(wc -l <"$CALLS" | tr -d ' ')"
+teardown
+
 # ── import ───────────────────────────────────────────────────────────────
 
 setup

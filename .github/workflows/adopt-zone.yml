@@ -46,6 +46,7 @@ jobs:
   preflight:
     name: Preflight
     runs-on: ubuntu-24.04
+    environment: plan # the secrets it checks for live there
     steps:
       - name: Check credentials
         env:
@@ -71,6 +72,10 @@ jobs:
     name: Import and plan — ${{ inputs.domain }} (${{ inputs.zone }})
     needs: preflight
     runs-on: ubuntu-24.04
+    # Its own environment, as in Deploy: `plan` holds a read-only Cloudflare
+    # token, `production` the one that writes. Importing into state needs the
+    # state keys, not write access to the zone.
+    environment: plan
     env:
       ZONE: ${{ inputs.zone }}
       DOMAIN: ${{ inputs.domain }}

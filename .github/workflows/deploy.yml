@@ -21,6 +21,7 @@ jobs:
   preflight:
     name: Preflight
     runs-on: ubuntu-24.04
+    environment: plan # the secrets it checks for live there
     outputs:
       configured: ${{ steps.check.outputs.configured }}
 
@@ -86,6 +87,10 @@ jobs:
     name: Plan / ${{ matrix.zone }}
     needs: detect-zones
     runs-on: ubuntu-24.04
+    # Its own environment, so the token that can change DNS need not be here:
+    # `plan` holds a read-only one, `production` the one that writes. Where
+    # secrets live at repository level instead, this changes nothing.
+    environment: plan
     strategy:
       fail-fast: false
       max-parallel: 5
