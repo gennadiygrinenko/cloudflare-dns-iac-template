@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - **The shellcheck hook ran a different shellcheck than `mise.toml` pins.** The hook came from `shellcheck-py`, which carried its own revision and has no 0.12 build, so the hygiene job checked scripts with 0.11 while the pin said 0.12 — the five pipefail warnings 0.12 raises were never raised in CI. The hook now runs the binary `mise.toml` installs, as the gitleaks hook does, and the second pin is gone
+- **`make hooks-run` could not pass on any checkout.** `terragrunt_validate` ran in every directory holding an `.hcl` file — the repository root, `envs/cloudflare`, the module's tests — and failed where there is no `terragrunt.hcl`; in the zones it asked for the R2 backend and an account ID. `terraform_validate` ran in zone directories, which are not Terraform roots. CI skips both hooks, so nothing reported it. The first is now limited to `terragrunt.hcl` files and given the two variables Validate sets, the second leaves `envs/` to it; both still fail on a broken zone file and a broken module
 
 ## [2.13.0] - 2026-12-04
 

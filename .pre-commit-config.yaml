@@ -4,14 +4,27 @@ repos:
     rev: v1.109.5
     hooks:
       - id: terraform_fmt
+      # A zone directory is not a Terraform root: its configuration is generated
+      # by Terragrunt, and what the hook finds there is a tfvars file and a
+      # lock. terragrunt_validate below is what validates zones.
       - id: terraform_validate
+        exclude: ^envs/
         args:
           - --hook-config=--retry-once-with-cleanup=true
       - id: terraform_tflint
         args:
           - --args=--config=__GIT_WORKING_DIR__/.tflint.hcl
       - id: terragrunt_fmt
+      # Only zone directories hold a terragrunt.hcl; the hook's own filter is
+      # every .hcl file, which sent it into the repository root, envs/cloudflare
+      # and the module's tests, where it can only fail. The two variables are
+      # what Validate sets in CI: no bucket, and an account ID of the right
+      # shape, so the hook needs no credentials on a laptop either.
       - id: terragrunt_validate
+        files: (^|/)terragrunt\.hcl$
+        args:
+          - --env-vars=TG_BACKEND=local
+          - --env-vars=CLOUDFLARE_ACCOUNT_ID=0123456789abcdef0123456789abcdef
 
   # General file hygiene
   - repo: https://github.com/pre-commit/pre-commit-hooks
