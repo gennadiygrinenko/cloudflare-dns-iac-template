@@ -87,7 +87,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up IaC tooling
-        uses: ./.github/actions/setup-iac
+        uses: $/.github/actions/setup-iac
 
       - name: Check the zone describes the domain
         run: |
@@ -171,7 +171,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up IaC tooling
-        uses: ./.github/actions/setup-iac
+        uses: $/.github/actions/setup-iac
 
       # The saved plan is only valid against the configuration it was made
       # from, and that configuration includes imports.tf; both arrive together.

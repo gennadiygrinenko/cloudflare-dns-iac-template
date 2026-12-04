@@ -49,7 +49,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up IaC tooling
-        uses: ./.github/actions/setup-iac
+        uses: $/.github/actions/setup-iac
 
       - name: Validate inputs
         env:

@@ -13,6 +13,7 @@ A review of the pipelines against this year's GitHub Actions compromises — `tr
 - **Actions are pinned to commit SHAs.** Every `uses:` named a tag (`actions/checkout@v7`, `jdx/mise-action@v5`), and those two run in the jobs that hold the Cloudflare token and the state keys. Dependabot keeps the pins and their version comments current. Turn on *Settings → Actions → General → Require actions to be pinned to a full-length commit SHA* to keep it that way
 - **The refresh workflows no longer hand a token to the binaries they download.** Tool versions and Provider lock checked out with `PROVIDER_LOCK_TOKEN`, left it in `.git/config`, and then installed and ran the newest release of every tool — within two days of its publication, going by the pins. Each is now two jobs: the first has a read-only token and produces a patch; the second holds the token, runs nothing downloaded, and applies the patch through `apply-refresh-patch.sh`, which refuses any file but `mise.toml` or a zone lock
 - **No checkout leaves its token behind**, the two pushing jobs excepted, and no workflow expands `inputs.*` or `matrix.zone` inside a `run:` block any more — they arrive as environment variables. `pull-requests: write` is granted to the one job that comments
+- Dependabot waits seven days before proposing a release instead of its default three, and workflows reference the composite action as `$/.github/actions/setup-iac` — the commit that is running, not whatever the workspace holds
 
 ### Changed
 

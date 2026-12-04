@@ -44,7 +44,7 @@ jobs:
       # Installs the current pins, and with them `mise` itself, which the
       # refresh uses to resolve the newest release of each tool.
       - name: Set up IaC tooling
-        uses: ./.github/actions/setup-iac
+        uses: $/.github/actions/setup-iac
 
       - name: Move pins to the newest releases
         id: refresh
