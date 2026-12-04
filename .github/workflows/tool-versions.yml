@@ -55,11 +55,12 @@ jobs:
       # A tool bump that nobody runs is how a broken pin reaches main. Pull
       # requests opened with GITHUB_TOKEN do not start workflows, so the new
       # versions are exercised here instead — the same reasoning the provider
-      # lock refresh applies to its zones. mise.toml was just rewritten, so this
-      # installs what the pull request is about to propose.
+      # lock refresh applies to its zones. mise.toml and mise.lock were just
+      # rewritten, so this installs what the pull request is about to propose --
+      # and --locked fails here, not on main, if the new lock misses an entry.
       - name: Install the proposed versions
         if: steps.refresh.outputs.changed == 'true'
-        run: mise install
+        run: mise install --locked
 
       - name: Module tests with the new versions
         if: steps.refresh.outputs.changed == 'true'
@@ -90,7 +91,9 @@ jobs:
       # through a guard that refuses anything but the expected files.
       - name: Capture the change as a patch
         if: steps.refresh.outputs.changed == 'true'
-        run: git diff --binary -- mise.toml >"${RUNNER_TEMP}/refresh.patch"
+        run: |
+          git add -N mise.lock
+          git diff --binary -- mise.toml mise.lock >"${RUNNER_TEMP}/refresh.patch"
 
       - name: Upload the patch
         if: steps.refresh.outputs.changed == 'true'
@@ -131,7 +134,7 @@ jobs:
           path: ${{ runner.temp }}
 
       - name: Apply the patch, and only the expected files
-        run: bash .github/scripts/apply-refresh-patch.sh "${RUNNER_TEMP}/refresh.patch" '^mise\.toml$'
+        run: bash .github/scripts/apply-refresh-patch.sh "${RUNNER_TEMP}/refresh.patch" '^mise\.(toml|lock)$'
 
       - name: Open pull request
         env:

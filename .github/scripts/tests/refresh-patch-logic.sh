@@ -11,7 +11,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPTS="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-TOOLS='^mise\.toml$'
+TOOLS='^mise\.(toml|lock)$'
 LOCKS='^envs/cloudflare/zones/[^/]+/\.terraform\.lock\.hcl$'
 
 pass=0
@@ -65,6 +65,12 @@ printf '[tools]\nterraform = "1.0.1"\n' >"${REPO}/mise.toml"; make_patch
 run_guard "$TOOLS"
 check "a patch to mise.toml is accepted"                  "0"          "$?"
 check "and is left staged"                                "mise.toml " "$(staged)"
+teardown
+
+setup
+printf '[tools]\nterraform = "1.0.1"\n' >"${REPO}/mise.toml"; printf 'checksum = "abc"\n' >"${REPO}/mise.lock"; make_patch
+run_guard "$TOOLS"
+check "mise.toml with a brand-new mise.lock is accepted"  "0"          "$?"
 teardown
 
 setup

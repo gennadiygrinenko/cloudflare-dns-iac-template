@@ -79,6 +79,7 @@ It is aimed at whoever owns a handful to a few dozen domains: an in-house platfo
 │       │   └── variables.auto.tfvars
 │       └── example/              # Minimal zone example
 ├── mise.toml                     # Tool versions — the one place they are declared
+├── mise.lock                     # Checksums of those tools, per platform (written by the refresh)
 └── terraform/modules/dns-zone/   # Reusable Terraform module
     ├── main.tf
     ├── variables.tf
@@ -103,27 +104,33 @@ cd cloudflare-dns-iac-template
 
 GitHub has no built-in Terraform state store, so state needs a home outside the runner. R2 keeps it with the vendor this repo already manages; Terraform reaches it through the S3 backend, one object per zone (`zones/<zone>/terraform.tfstate`), with the backend's native lock file for locking.
 
-### 3. Configure GitHub secrets and variables
+### 3. Configure GitHub variables
 
-In your GitHub repository → **Settings → Secrets and variables → Actions**:
+In your GitHub repository → **Settings → Secrets and variables → Actions → Variables**:
 
-| Name | Type | Description |
+| Name | Description |
+|---|---|
+| `CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account ID (32-char hex); also forms the R2 endpoint |
+| `R2_BUCKET` | Name of the state bucket |
+
+### 4. Set up the two environments and their secrets
+
+Planning and applying run in different environments so that the token able to change DNS is only present where a reviewer has let it be. In **Settings → Environments** create both, and add the three secrets **to each environment** — not at repository level:
+
+| Secret | In `plan` | In `production` |
 |---|---|---|
-| `CLOUDFLARE_API_TOKEN` | Secret | Cloudflare API token: Zone Read, DNS Edit, Zone Settings Edit on the zones you manage |
-| `R2_ACCESS_KEY_ID` | Secret | Access Key ID of the R2 API token |
-| `R2_SECRET_ACCESS_KEY` | Secret | Secret Access Key of the R2 API token |
-| `CLOUDFLARE_ACCOUNT_ID` | Variable | Your Cloudflare account ID (32-char hex); also forms the R2 endpoint |
-| `R2_BUCKET` | Variable | Name of the state bucket |
+| `CLOUDFLARE_API_TOKEN` | A **read-only** token: Zone Read, DNS Read, Zone Settings Read on the zones you manage | The token that writes: Zone Read, DNS Edit, Zone Settings Edit |
+| `R2_ACCESS_KEY_ID` | Access Key ID of the R2 API token | the same |
+| `R2_SECRET_ACCESS_KEY` | Secret Access Key of the R2 API token | the same |
 
-Until all five exist, the Deploy workflow stops at its preflight job and says so in the run summary: plan and apply are skipped rather than run against nothing. Validate does not need any of them — pull requests work in a fresh fork.
+- **`production`**: add required reviewers. Apply, and every State Operation, waits for them.
+- **`plan`**: no protection rules. Plan jobs run on every push to `main` and on manual runs from any branch — which is the point of the read-only token.
 
-### 4. Set up the production environment
+The R2 keys are the same in both because a plan takes the state lock, and Adopt zone imports into state before it plans.
 
-In **Settings → Environments → New environment** → name it `production`:
-- Add required reviewers
-- Enable "Required reviewers" protection rule
+Until both variables and all three secrets are visible to it, the Deploy workflow stops at its preflight job and says so in the run summary: plan and apply are skipped rather than run against nothing. Validate needs none of them — pull requests work in a fresh fork.
 
-**On GitHub Free this works for public repositories only.** A private repository on the Free plan gets no environment protection and no branch protection — creating the rule fails with HTTP 422. In that case nothing pauses Deploy between merge and apply, so treat the pull request review as the approval; and Adopt zone keeps its own gate, the `apply` flag, which needs no plan feature.
+**On GitHub Free all of this works for public repositories only.** A private repository on the Free plan cannot configure environments, so it has neither environment secrets nor required reviewers. There, put the three secrets at repository level with the token that writes: the workflows run unchanged, without the read-only split, and nothing pauses Deploy between merge and apply — treat the pull request review as the approval. Adopt zone keeps its own gate, the `apply` flag, which needs no plan feature.
 
 ### 5. Add your domains
 

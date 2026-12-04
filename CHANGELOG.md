@@ -19,6 +19,10 @@ A review of the pipelines against this year's GitHub Actions compromises — `tr
 
 - **zizmor replaces Trivy, as a gate.** The Security workflow ran `trivy config` and reported clean. It ran 204 checks, every one for AWS, Azure or Google, and never read a workflow file, though its header said it did. It is gone, with the Trivy pin. `Workflow audit` in Validate runs zizmor over the workflows, the composite action and `dependabot.yml`, and `Validate complete` requires it
 
+- **Planning no longer holds the token that can change DNS.** Preflight and plan jobs in Deploy and Adopt zone run in a `plan` environment, apply stays in `production`; the README now puts the secrets in the environments — a read-only Cloudflare token in `plan`, the writing one in `production`. Repository-level secrets keep working unchanged, which is the only option for a private repository on GitHub Free. Validate was being handed `CLOUDFLARE_API_TOKEN` on pull requests and never needed it; it is gone from there
+- **Tool binaries are pinned by checksum.** `mise.toml` pinned versions; `mise.lock` now pins the bytes for linux-x64 and macos-arm64, and CI installs with `--locked`. The Tool versions refresh rewrites the lock on every run and proposes it with the pins; a lock that changes although no pin moved gets a pull request that says so, since that is what a release with replaced assets looks like
+- **State operations reject names that are not names.** `zone`, `domain` and `from_zone` come from a form and reach a path, a URL query and a regular expression; `../elsewhere` and `acme.io&account.id=…` now fail before anything runs
+
 ### Fixed
 
 - **`remove-domain` reported success when it could not read state.** `state list` was piped into `grep` with its errors discarded, so an expired token looked like a domain that was not there: nothing removed, exit 0. In `move-domain` the same miss skipped the removal and went on to import into the target, leaving the domain in two states. A state that cannot be read now fails the operation before anything is touched

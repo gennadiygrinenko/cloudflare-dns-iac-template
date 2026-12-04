@@ -214,9 +214,9 @@ jobs:
       - name: terragrunt validate — ${{ matrix.zone }}
         env:
           # Local backend: a pull request validates configuration, it does not
-          # read state, so it needs neither the bucket nor its credentials.
+          # read state, so it needs neither the bucket nor its credentials --
+          # nor the Cloudflare token, which this step used to be handed anyway.
           TG_BACKEND: local
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || '0123456789abcdef0123456789abcdef' }}
           ZONE: ${{ matrix.zone }}
         run: |

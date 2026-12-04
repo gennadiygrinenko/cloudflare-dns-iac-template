@@ -10,6 +10,11 @@
 #   changed - "true" | "false"
 #   summary - one markdown line per tool that moved
 #
+# It also rewrites mise.lock, which holds a checksum for every tool on every
+# platform it is installed on. mise.toml pins a version; the lock pins the
+# bytes, so a release whose assets are replaced after the fact no longer
+# installs.
+#
 # Testing hooks: PINS_ROOT=<dir> points at another repository root; `mise` and
 # `gh` are found on PATH, so a test can stub them.
 set -euo pipefail
@@ -20,6 +25,9 @@ source "${SCRIPT_DIR}/common.sh"
 
 ROOT="${PINS_ROOT:-$(cd "${SCRIPT_DIR}/../.." && pwd)}"
 MISE="${ROOT}/mise.toml"
+LOCK="${ROOT}/mise.lock"
+# CI runners and the laptops this is developed on.
+LOCK_PLATFORMS="linux-x64,macos-arm64"
 
 # tool : GitHub repository, for the release-notes link in the summary.
 MISE_TOOLS=(
@@ -66,6 +74,16 @@ done
 # what the pins check exists to catch. Use it.
 PINS_ROOT="$ROOT" bash "${SCRIPT_DIR}/check-version-pins.sh" >/dev/null ||
   error_exit 1 "Rewrite left the tool pins in a state the pins check rejects"
+
+# Every run, not only when a pin moved: a lock that is missing, or lacks an
+# entry, is as much a finding as an old pin.
+lock_before="$(cat "$LOCK" 2>/dev/null || true)"
+(cd "$ROOT" && mise lock --platform "$LOCK_PLATFORMS") || error_exit 1 "mise could not write mise.lock"
+[ -s "$LOCK" ] || error_exit 1 "mise lock reported success but left no mise.lock"
+if [ -z "$summary" ] && [ "$lock_before" != "$(cat "$LOCK")" ]; then
+  log_warning "mise.lock changed although no pin moved"
+  summary="- \`mise.lock\` changed although **no pin moved**: either it was missing or incomplete, or a release replaced its assets after publication. Read the diff — a checksum that changed for a version already locked is the second case."$'\n'
+fi
 
 if [ -z "$summary" ]; then
   log_success "Every tool pin is already on the newest release."

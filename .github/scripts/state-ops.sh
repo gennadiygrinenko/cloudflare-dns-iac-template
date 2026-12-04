@@ -14,6 +14,14 @@ ZONE="${2:?zone required}"
 DOMAIN="${3:?domain required}"
 FROM_ZONE="${4:-}"
 
+# These arrive from a workflow_dispatch form and end up in a path, a URL query
+# and a regular expression. A zone is a directory name; a domain is a hostname.
+valid_zone() { [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ ]]; }
+valid_zone "$ZONE" || error_exit 1 "Invalid zone name: ${ZONE}"
+[ -z "$FROM_ZONE" ] || valid_zone "$FROM_ZONE" || error_exit 1 "Invalid source zone name: ${FROM_ZONE}"
+[[ "$DOMAIN" =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z0-9-]+$ ]] ||
+  error_exit 1 "Invalid domain: ${DOMAIN} (lowercase hostname expected, e.g. acme-corp.io)"
+
 # Absolute, because tg_init leaves the process inside a zone directory: with a
 # relative path, move-domain resolved the target against the source directory
 # and failed after it had already emptied the source state.

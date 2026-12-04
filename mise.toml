@@ -10,7 +10,7 @@
 # real zone adoption; .github/scripts/tests/terraform-import-blocks.sh proves
 # it and gates every version the Tool versions workflow proposes.
 terraform  = "1.17.3"
-terragrunt = "1.2.3"
+terragrunt = "1.2.4"
 tflint     = "0.66.0"
 pre-commit = "4.7.0"
 shellcheck = "0.12.0"
