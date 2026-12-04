@@ -37,6 +37,7 @@ zone="\$(basename "\$(pwd)")"
 state="${WORK}/state-\${zone}.txt"
 case "\$*" in
   *"state list"*)
+    if [ "\${STATE_UNREADABLE:-}" = "\$zone" ]; then echo "Error: AccessDenied" >&2; exit 1; fi
     cat "\$state" 2>/dev/null || true
     ;;
   "state rm "*)
@@ -61,6 +62,7 @@ STUB
   chmod +x "${WORK}/bin/terragrunt" "${WORK}/bin/curl"
   export PATH="${WORK}/bin:${PATH}"
   export CLOUDFLARE_API_TOKEN=stub
+  unset STATE_UNREADABLE
 }
 
 # Seed the state of one zone directory.
@@ -132,6 +134,15 @@ run_op remove-domain acme acme-corp.io
 check "removing an absent domain is not an error"   "0"   "$?"
 teardown
 
+# A state that cannot be read used to look exactly like one without the domain.
+setup
+in_state acme 'module.dns_zone.cloudflare_zone.this["acme-corp.io"]'
+export STATE_UNREADABLE=acme
+run_op remove-domain acme acme-corp.io
+check "remove fails when state cannot be read"      "1"   "$?"
+check "and removes nothing"                         "0"   "$(grep -c '^state rm ' "$CALLS")"
+teardown
+
 # ── move: the composition ────────────────────────────────────────────────
 
 setup
@@ -141,6 +152,15 @@ run_op move-domain acme acme-corp.io legacy
 check "move succeeds end to end"                    "0"   "$?"
 check "move removes from the source"                "yes" "$(grep -q '^state rm ' "$CALLS" && echo yes || echo no)"
 check "move imports into the target"                "yes" "$(grep -q '^import ' "$CALLS" && echo yes || echo no)"
+teardown
+
+setup
+in_state legacy 'module.dns_zone.cloudflare_zone.this["acme-corp.io"]'
+in_state acme
+export STATE_UNREADABLE=legacy
+run_op move-domain acme acme-corp.io legacy
+check "move fails when the source cannot be read"   "1"   "$?"
+check "and never imports into the target"           "no"  "$(grep -q '^import ' "$CALLS" && echo yes || echo no)"
 teardown
 
 echo
