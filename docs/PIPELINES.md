@@ -1,6 +1,6 @@
 # Pipelines
 
-Seven workflows. What each one decides matters more than what it runs, so this
+Six workflows. What each one decides matters more than what it runs, so this
 page is organised around the gates: the point in each pipeline where it refuses
 to continue, and what would happen if that gate were missing.
 
@@ -9,13 +9,12 @@ what is and is not covered by tests is the last section there.
 
 | Workflow | Trigger | Gate |
 | --- | --- | --- |
-| **Validate** | pull request to `main` | Seven jobs plus `Validate complete`, the single required check. Five of them must report exactly `success`, so a skipped or cancelled job fails the gate rather than passing as one; the per-zone `validate` job is required only when `Detect changed zones` reports `any_changes=true`, which is how a docs-only pull request passes with an empty zone matrix |
+| **Validate** | pull request to `main` | Eight jobs plus `Validate complete`, the single required check. Six of them must report exactly `success`, so a skipped or cancelled job fails the gate rather than passing as one; the per-zone `validate` job is required only when `Detect changed zones` reports `any_changes=true`, which is how a docs-only pull request passes with an empty zone matrix |
 | **Deploy** | push to `main`, or manual | `Preflight` checks all five credentials and variables are present and skips plan and apply outright when they are not. Apply additionally waits on the `production` environment's reviewers, and runs only from `main`. A manual run with `plan_only` plans against real state and applies nothing — the way to preview a branch, such as a template sync, before it merges |
-| **Security** | pull request, push to `main`, monthly | Trivy misconfiguration scan over `terraform/**` and the workflows |
 | **Adopt zone** | `workflow_dispatch` only | Imports an existing zone and every live record, then a guard reads the plan and refuses anything but imports and same-value zone settings — a record that would be created, changed or replaced fails the run by address. Apply waits on `production`. Run from the branch holding the mirror configuration, before it merges |
 | **State Operations** | `workflow_dispatch` only | One of `import-domain`, `remove-domain`, `move-domain`, per zone and domain. Never automatic: these rewrite state and have no undo |
-| **Provider lock** | monthly, or manual | Opens a pull request when `init -upgrade` resolves a newer provider build, and validates the zones itself — a `GITHUB_TOKEN` pull request triggers no workflows. Set the `PROVIDER_LOCK_TOKEN` secret (a PAT) and the pull request gets the normal checks |
-| **Tool versions** | monthly, or manual | Same shape, for every tool pinned in `mise.toml`, Trivy included (resolved with `mise latest`); it never edits a workflow, which `GITHUB_TOKEN` may not push. The pins check runs on the result before a pull request is opened. Uses the same `PROVIDER_LOCK_TOKEN` secret, if set, so the pull request gets the normal checks |
+| **Provider lock** | monthly, or manual | Opens a pull request when `init -upgrade` resolves a newer provider build, and validates the zones itself — a `GITHUB_TOKEN` pull request triggers no workflows. Set the `PROVIDER_LOCK_TOKEN` secret (a PAT) and the pull request gets the normal checks. Two jobs: the one that downloads and runs the new build has a read-only token and hands over a patch; the one that pushes runs nothing downloaded, and refuses a patch that touches anything but zone lock files |
+| **Tool versions** | monthly, or manual | Same shape, for every tool pinned in `mise.toml` (resolved with `mise latest`); it never edits a workflow, which `GITHUB_TOKEN` may not push. The pins check runs on the result before a pull request is opened. Uses the same `PROVIDER_LOCK_TOKEN` secret, if set, so the pull request gets the normal checks. Split into the same two jobs, the patch limited to `mise.toml` |
 
 ## What a zone directory is made of
 

@@ -44,22 +44,29 @@ jobs:
     environment: production # requires approval before touching state
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up IaC tooling
         uses: ./.github/actions/setup-iac
 
       - name: Validate inputs
+        env:
+          OPERATION: ${{ inputs.operation }}
+          ZONE: ${{ inputs.zone }}
+          DOMAIN: ${{ inputs.domain }}
+          FROM_ZONE: ${{ inputs.from_zone }}
         run: |
           source .github/scripts/common.sh
           log_section "Validate inputs"
-          if [ "${{ inputs.operation }}" = "move-domain" ] && [ -z "${{ inputs.from_zone }}" ]; then
+          if [ "$OPERATION" = "move-domain" ] && [ -z "$FROM_ZONE" ]; then
             log_error "from_zone is required for move-domain operation."
             echo "::error::from_zone is required for move-domain operation."
             exit 1
           fi
 
-          ZONE_DIR="envs/cloudflare/zones/${{ inputs.zone }}"
+          ZONE_DIR="envs/cloudflare/zones/${ZONE}"
           if [ ! -d "$ZONE_DIR" ]; then
             log_error "Zone directory not found: $ZONE_DIR"
             echo "::error::Zone directory not found: $ZONE_DIR"
@@ -74,18 +81,22 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET: ${{ vars.R2_BUCKET }}
-        run: |
-          bash .github/scripts/state-ops.sh \
-            "${{ inputs.operation }}" \
-            "${{ inputs.zone }}" \
-            "${{ inputs.domain }}" \
-            "${{ inputs.from_zone }}"
+          OPERATION: ${{ inputs.operation }}
+          ZONE: ${{ inputs.zone }}
+          DOMAIN: ${{ inputs.domain }}
+          FROM_ZONE: ${{ inputs.from_zone }}
+        run: bash .github/scripts/state-ops.sh "$OPERATION" "$ZONE" "$DOMAIN" "$FROM_ZONE"
 
       - name: Summary
         if: always()
+        env:
+          OPERATION: ${{ inputs.operation }}
+          ZONE: ${{ inputs.zone }}
+          DOMAIN: ${{ inputs.domain }}
+          STATUS: ${{ job.status }}
         run: |
           echo "## State Operation Result" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Operation**: ${{ inputs.operation }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Domain**: ${{ inputs.domain }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Zone**: ${{ inputs.zone }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Status**: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Operation**: ${OPERATION}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Domain**: ${DOMAIN}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Zone**: ${ZONE}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Status**: ${STATUS}" >> "$GITHUB_STEP_SUMMARY"

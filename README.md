@@ -52,6 +52,7 @@ It is aimed at whoever owns a handful to a few dozen domains: an in-house platfo
 │   │   ├── detect-zones.sh       # Detect changed/all zones for CI matrix
 │   │   ├── dmarc-checklist.sh    # DMARC authorizations we cannot publish ourselves
 │   │   ├── apply-zone.sh         # Apply the plan a zone's plan step left behind
+│   │   ├── apply-refresh-patch.sh # Stage a refresh job's patch, refusing unexpected files
 │   │   ├── plan-state-moves.sh   # Generate moved.tf for records whose address changed
 │   │   ├── plan-zone.sh          # Plan one zone, leaving a plan file or a marker
 │   │   ├── refresh-locks.sh      # Move zone locks to the newest allowed provider
@@ -63,7 +64,6 @@ It is aimed at whoever owns a handful to a few dozen domains: an in-house platfo
 │       ├── validate.yml          # PR: validate changed zones in parallel
 │       ├── deploy.yml            # main: plan → apply (with approval gate)
 │       ├── provider-lock.yml     # Monthly: refresh provider lock, open a PR
-│       ├── security.yml          # Trivy config scan → code scanning alerts
 │       ├── tool-versions.yml     # Monthly: refresh tool pins, open a PR
 │       └── state-ops.yml         # Manual: import/remove/move domain
 ├── docs/

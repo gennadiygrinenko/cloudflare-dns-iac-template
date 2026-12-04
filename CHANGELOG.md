@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+A review of the pipelines against this year's GitHub Actions compromises — `trivy-action` in March, `actions-cool` in May, `codfish/semantic-release-action` in June, all through version tags that were moved — found the workflows exposed in the same way, a security scan that scanned nothing here, and one more state operation that reported success without doing its work.
+
+### Security
+
+- **Actions are pinned to commit SHAs.** Every `uses:` named a tag (`actions/checkout@v7`, `jdx/mise-action@v5`), and those two run in the jobs that hold the Cloudflare token and the state keys. Dependabot keeps the pins and their version comments current. Turn on *Settings → Actions → General → Require actions to be pinned to a full-length commit SHA* to keep it that way
+- **The refresh workflows no longer hand a token to the binaries they download.** Tool versions and Provider lock checked out with `PROVIDER_LOCK_TOKEN`, left it in `.git/config`, and then installed and ran the newest release of every tool — within two days of its publication, going by the pins. Each is now two jobs: the first has a read-only token and produces a patch; the second holds the token, runs nothing downloaded, and applies the patch through `apply-refresh-patch.sh`, which refuses any file but `mise.toml` or a zone lock
+- **No checkout leaves its token behind**, the two pushing jobs excepted, and no workflow expands `inputs.*` or `matrix.zone` inside a `run:` block any more — they arrive as environment variables. `pull-requests: write` is granted to the one job that comments
+
+### Changed
+
+- **zizmor replaces Trivy, as a gate.** The Security workflow ran `trivy config` and reported clean. It ran 204 checks, every one for AWS, Azure or Google, and never read a workflow file, though its header said it did. It is gone, with the Trivy pin. `Workflow audit` in Validate runs zizmor over the workflows, the composite action and `dependabot.yml`, and `Validate complete` requires it
+
+### Fixed
+
+- **`remove-domain` reported success when it could not read state.** `state list` was piped into `grep` with its errors discarded, so an expired token looked like a domain that was not there: nothing removed, exit 0. In `move-domain` the same miss skipped the removal and went on to import into the target, leaving the domain in two states. A state that cannot be read now fails the operation before anything is touched
+
 ## [2.12.0] - 2026-10-03
 
 Every script in `.github/scripts` now has a fixture suite, and the last two each turned up a check that reported success without checking. Deploy gained a way to look before it leaps: a plan-only run, and no apply from any branch but `main` — first used on the private instance, where it showed the plan was blocked by an expired Cloudflare token rather than by anything in the configuration, and skipped apply as intended.
