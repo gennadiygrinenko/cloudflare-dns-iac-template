@@ -79,6 +79,7 @@ It is aimed at whoever owns a handful to a few dozen domains: an in-house platfo
 │       │   └── variables.auto.tfvars
 │       └── example/              # Minimal zone example
 ├── mise.toml                     # Tool versions — the one place they are declared
+├── mise.lock                     # Checksums of those tools, per platform (written by the refresh)
 └── terraform/modules/dns-zone/   # Reusable Terraform module
     ├── main.tf
     ├── variables.tf
