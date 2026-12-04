@@ -91,7 +91,7 @@ echo "detect-zones.sh"
 setup
 run_push
 check "push mode lists the zones with domains, sorted"        '["acme","legacy"]' "$(zones)"
-check "a zone whose domains map is empty is left out"          "no"  "$(zones | grep -q empty && echo yes || echo no)"
+check "a zone whose domains map is empty is left out"          "no"  "$(grep -q empty <<<"$(zones)" && echo yes || echo no)"
 check "push mode writes no any_changes"                        ""    "$(any_changes)"
 check "the JSON array is a single line"                        "1"   "$(zones | wc -l | tr -d ' ')"
 teardown
@@ -99,7 +99,7 @@ teardown
 setup
 mkdir -p "${REPO}/envs/cloudflare/zones/scratch"
 run_push
-check "a directory without variables.auto.tfvars is not a zone" "no" "$(zones | grep -q scratch && echo yes || echo no)"
+check "a directory without variables.auto.tfvars is not a zone" "no" "$(grep -q scratch <<<"$(zones)" && echo yes || echo no)"
 teardown
 
 setup
@@ -187,7 +187,7 @@ setup
 change terraform/modules/dns-zone/main.tf
 run_pr
 check "a shared change reports something to validate"          "true" "$(any_changes)"
-check "but still leaves out the zone with no domains"          "no"   "$(zones | grep -q empty && echo yes || echo no)"
+check "but still leaves out the zone with no domains"          "no"   "$(grep -q empty <<<"$(zones)" && echo yes || echo no)"
 teardown
 
 echo

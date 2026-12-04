@@ -69,7 +69,12 @@ import_domain() {
   tg_init "$ZONE_DIR"
 
   RESOURCE="module.dns_zone.cloudflare_zone.this[\"${DOMAIN}\"]"
-  if terragrunt state list 2>/dev/null | grep -qF "$RESOURCE"; then
+  # A failed listing is tolerated here and nowhere else: a zone that has never
+  # been applied has no state to list, and that is the usual first import. If
+  # the listing failed for a worse reason, the import below fails loudly too.
+  # Not piped into grep -q, which under pipefail can report a match as failure.
+  listing="$(terragrunt state list 2>/dev/null || true)"
+  if grep -qF "$RESOURCE" <<<"$listing"; then
     log_warning "${DOMAIN} already in state — skipping zone import."
   else
     log_info "Importing zone ${DOMAIN}..."

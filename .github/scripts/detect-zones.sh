@@ -41,7 +41,10 @@ SHARED_PATHS='^(terraform/modules/|envs/cloudflare/[^/]+\.hcl|\.github/(workflow
 
 if [ -n "$BASE_SHA" ] && [ -n "$HEAD_SHA" ]; then
   # PR mode: shared change → validate all zones; otherwise only changed zones
-  if git diff --name-only "$BASE_SHA" "$HEAD_SHA" | grep -qE "$SHARED_PATHS"; then
+  # Not piped into grep -q: under pipefail, grep leaving at its first match can
+  # kill git mid-write and turn "matched" into a failed pipeline.
+  changed_files="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")"
+  if grep -qE "$SHARED_PATHS" <<<"$changed_files"; then
     log_info "Shared module, config, or CI changed — validating all zones."
     ZONES=$(list_all_zones_with_domains | to_json_array)
   else

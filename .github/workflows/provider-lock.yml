@@ -40,6 +40,10 @@ jobs:
 
       - name: Set up IaC tooling
         uses: $/.github/actions/setup-iac
+        with:
+          # What this job downloads has been reviewed by nobody; it must not
+          # reach Deploy through a cache.
+          save-cache: "false"
 
       - name: Refresh locks
         id: refresh

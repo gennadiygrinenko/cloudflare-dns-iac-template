@@ -23,6 +23,8 @@ A review of the pipelines against this year's GitHub Actions compromises — `tr
 - **Tool binaries are pinned by checksum.** `mise.toml` pinned versions; `mise.lock` now pins the bytes for linux-x64 and macos-arm64, and CI installs with `--locked`. The Tool versions refresh rewrites the lock on every run and proposes it with the pins; a lock that changes although no pin moved gets a pull request that says so, since that is what a release with replaced assets looks like
 - **State operations reject names that are not names.** `zone`, `domain` and `from_zone` come from a form and reach a path, a URL query and a regular expression; `../elsewhere` and `acme.io&account.id=…` now fail before anything runs
 
+- **The refresh jobs save no cache.** The Terraform plugin cache is written when a job ends, with whatever the job left in it, under a key Deploy restores — and Provider lock ends with a provider build nobody has reviewed in it. `setup-iac` takes `save-cache: "false"` and both refresh jobs pass it
+
 ### Fixed
 
 - **`remove-domain` reported success when it could not read state.** `state list` was piped into `grep` with its errors discarded, so an expired token looked like a domain that was not there: nothing removed, exit 0. In `move-domain` the same miss skipped the removal and went on to import into the target, leaving the domain in two states. A state that cannot be read now fails the operation before anything is touched
