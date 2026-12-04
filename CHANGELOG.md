@@ -6,7 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
-A review of the pipelines against this year's GitHub Actions compromises — `trivy-action` in March, `actions-cool` in May, `codfish/semantic-release-action` in June, all through version tags that were moved — found the workflows exposed in the same way, a security scan that scanned nothing here, and one more state operation that reported success without doing its work.
+## [2.13.0] - 2026-12-04
+
+A review of the pipelines against this year's GitHub Actions compromises — `trivy-action` in March, `actions-cool` in May, `codfish/semantic-release-action` in June, all through version tags that were moved — found the workflows exposed in the same way, a security scan that scanned nothing here, and one more state operation that reported success without doing its work. The module gains opt-in DNSSEC, built so that deleting a line cannot switch signing off.
 
 ### Added
 
@@ -315,7 +317,8 @@ Configuration syntax is unchanged — existing `variables.auto.tfvars` files kee
 - Pre-commit hooks: `terraform_fmt`, `terraform_validate`, `terraform_tflint`, `terragrunt_fmt`, shellcheck
 - `CODEOWNERS` for required reviews on infrastructure changes
 
-[Unreleased]: https://github.com/gennadiygrinenko/cloudflare-dns-iac-template/compare/v2.12.0...HEAD
+[Unreleased]: https://github.com/gennadiygrinenko/cloudflare-dns-iac-template/compare/v2.13.0...HEAD
+[2.13.0]: https://github.com/gennadiygrinenko/cloudflare-dns-iac-template/compare/v2.12.0...v2.13.0
 [2.12.0]: https://github.com/gennadiygrinenko/cloudflare-dns-iac-template/compare/v2.11.0...v2.12.0
 [2.11.0]: https://github.com/gennadiygrinenko/cloudflare-dns-iac-template/compare/v2.10.0...v2.11.0
 [2.10.0]: https://github.com/gennadiygrinenko/cloudflare-dns-iac-template/compare/v2.9.0...v2.10.0
