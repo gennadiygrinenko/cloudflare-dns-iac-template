@@ -15,7 +15,7 @@ runs:
   using: composite
   steps:
     - name: Install the tools pinned in mise.toml
-      uses: jdx/mise-action@v5
+      uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       with:
         install: true
         cache: true
@@ -24,10 +24,12 @@ runs:
     # did when every workflow declared it for itself.
     - name: Export the plugin cache directory
       shell: bash
-      run: echo "TF_PLUGIN_CACHE_DIR=${GITHUB_WORKSPACE}/.terraform-plugin-cache" >>"$GITHUB_ENV"
+      # The value is the runner's own workspace path plus a constant: nothing a
+      # pull request controls reaches this line.
+      run: echo "TF_PLUGIN_CACHE_DIR=${GITHUB_WORKSPACE}/.terraform-plugin-cache" >>"$GITHUB_ENV" # zizmor: ignore[github-env]
 
     - name: Cache Terraform plugins
-      uses: actions/cache@v6
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ github.workspace }}/.terraform-plugin-cache
         key: tf-plugins-${{ hashFiles('mise.toml') }}-${{ hashFiles(inputs.cache-key-files) }}

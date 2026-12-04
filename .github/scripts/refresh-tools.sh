@@ -30,7 +30,7 @@ MISE_TOOLS=(
   "shellcheck:koalaman/shellcheck"
   "jq:jqlang/jq"
   "gitleaks:gitleaks/gitleaks"
-  "trivy:aquasecurity/trivy"
+  "zizmor:zizmorcore/zizmor"
 )
 
 summary=""

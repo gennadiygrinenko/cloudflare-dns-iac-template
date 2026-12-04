@@ -16,8 +16,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 env:
   BRANCH: chore/refresh-provider-lock
@@ -27,17 +26,20 @@ jobs:
     name: Refresh provider lock
     runs-on: ubuntu-24.04
 
+    outputs:
+      changed: ${{ steps.refresh.outputs.changed }}
+      summary: ${{ steps.refresh.outputs.summary }}
+
     steps:
-      # A push or pull request made with GITHUB_TOKEN starts no workflows, so
-      # the lock PR would sit without checks and could never satisfy branch
-      # protection. PROVIDER_LOCK_TOKEN (a PAT with contents + pull-requests
-      # write) lifts that; without it the run still works, as before.
-      - uses: actions/checkout@v7
+      # This job downloads the newest provider build and runs it (validate
+      # starts the provider binary). So it holds nothing worth stealing: a
+      # read-only token, no PAT, and no credentials left in .git/config.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          token: ${{ secrets.PROVIDER_LOCK_TOKEN || github.token }}
+          persist-credentials: false
 
       - name: Set up IaC tooling
-        uses: ./.github/actions/setup-iac
+        uses: $/.github/actions/setup-iac
 
       - name: Refresh locks
         id: refresh
@@ -60,17 +62,64 @@ jobs:
             (cd "$dir" && terragrunt validate --non-interactive)
           done
 
-      - name: Open pull request
+      # The only thing this job hands on. The job that can push applies it
+      # through a guard that refuses anything but the expected files.
+      - name: Capture the change as a patch
         if: steps.refresh.outputs.changed == 'true'
+        run: |
+          git add -N envs/cloudflare/zones/*/.terraform.lock.hcl
+          git diff --binary -- envs/cloudflare/zones >"${RUNNER_TEMP}/refresh.patch"
+
+      - name: Upload the patch
+        if: steps.refresh.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: refresh-patch-${{ github.run_id }}
+          path: ${{ runner.temp }}/refresh.patch
+          retention-days: 1
+          if-no-files-found: error
+
+  # ── Push the result and open the pull request ────────────────────────────
+  # The only job with a token that can write, and it runs nothing that was
+  # downloaded in this run: git, gh, and a script from this repository.
+  open-pr:
+    name: Open pull request
+    needs: refresh
+    if: needs.refresh.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      # A push or pull request made with GITHUB_TOKEN starts no workflows, so
+      # the pull request would sit without checks. PROVIDER_LOCK_TOKEN (a PAT
+      # with contents + pull-requests write) lifts that; without it the run
+      # still works. The token stays in .git/config for the push below, which
+      # is safe here and only here: nothing fetched in this run executes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true
+          token: ${{ secrets.PROVIDER_LOCK_TOKEN || github.token }}
+
+      - name: Download the patch
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: refresh-patch-${{ github.run_id }}
+          path: ${{ runner.temp }}
+
+      - name: Apply the patch, and only the expected files
+        run: bash .github/scripts/apply-refresh-patch.sh "${RUNNER_TEMP}/refresh.patch" '^envs/cloudflare/zones/[^/]+/\.terraform\.lock\.hcl$'
+
+      - name: Open pull request
         env:
           GH_TOKEN: ${{ secrets.PROVIDER_LOCK_TOKEN || github.token }}
           HAS_PAT: ${{ secrets.PROVIDER_LOCK_TOKEN != '' }}
-          SUMMARY: ${{ steps.refresh.outputs.summary }}
+          SUMMARY: ${{ needs.refresh.outputs.summary }}
         run: |
           git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
               checkout -B "$BRANCH"
-          git add envs/cloudflare/zones/*/.terraform.lock.hcl
           git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
               commit -m "chore: move zone provider locks to the newest allowed release"

@@ -16,7 +16,6 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: write # for plan summary comment
 
 jobs:
   # ── Tool version pins ────────────────────────────────────────────────────
@@ -27,7 +26,9 @@ jobs:
     name: Version pins
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Check version pins agree
         run: bash .github/scripts/check-version-pins.sh
@@ -43,14 +44,16 @@ jobs:
     name: File hygiene
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # pre-commit comes from mise.toml like every other tool.
       - name: Set up IaC tooling
-        uses: ./.github/actions/setup-iac
+        uses: $/.github/actions/setup-iac
 
       - name: Cache hook environments
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ hashFiles('mise.toml', '.pre-commit-config.yaml') }}
@@ -70,7 +73,9 @@ jobs:
     name: Script logic
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Test plan and apply decisions
         run: bash .github/scripts/tests/deploy-logic.sh
@@ -102,6 +107,36 @@ jobs:
       - name: Test the DMARC checklist
         run: bash .github/scripts/tests/dmarc-checklist-logic.sh
 
+      - name: Test the refresh patch guard
+        run: bash .github/scripts/tests/refresh-patch-logic.sh
+
+  # ── Workflow audit ───────────────────────────────────────────────────────
+  # The workflows hold the Cloudflare token and the state keys, and nothing
+  # read them: the scan that claimed to was Trivy, which checks cloud
+  # resources and never opened a file under .github. zizmor does, and it is a
+  # gate rather than an alert -- an action referenced by a tag that somebody
+  # else can move is the kind of finding that must not wait in a tab. The
+  # token lets it check each pinned SHA against the repository it names.
+  workflow-audit:
+    name: Workflow audit
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # zizmor alone, at the version mise.toml pins.
+      - name: Install zizmor
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          install_args: zizmor
+          cache: true
+
+      - name: Audit workflows and actions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: zizmor --format github .
+
   # ── Detect which zones actually changed ──────────────────────────────────
   detect-zones:
     name: Detect changed zones
@@ -111,13 +146,17 @@ jobs:
       any_changes: ${{ steps.detect.outputs.any_changes }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Detect changed zones
         id: detect
-        run: bash .github/scripts/detect-zones.sh "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: bash .github/scripts/detect-zones.sh "$BASE_SHA" "$HEAD_SHA"
 
   # ── Module logic tests ───────────────────────────────────────────────────
   # Plan-only runs against fixture inputs: no credentials, no API calls, and
@@ -128,10 +167,12 @@ jobs:
     runs-on: ubuntu-24.04
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up IaC tooling
-        uses: ./.github/actions/setup-iac
+        uses: $/.github/actions/setup-iac
 
       - name: terraform test
         run: |
@@ -155,10 +196,12 @@ jobs:
         zone: ${{ fromJson(needs.detect-zones.outputs.zones) }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up IaC tooling
-        uses: ./.github/actions/setup-iac
+        uses: $/.github/actions/setup-iac
 
       - name: terraform fmt check
         run: terraform fmt -check -recursive terraform/
@@ -175,14 +218,15 @@ jobs:
           TG_BACKEND: local
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || '0123456789abcdef0123456789abcdef' }}
+          ZONE: ${{ matrix.zone }}
         run: |
           source .github/scripts/common.sh
-          log_section "Validate: ${{ matrix.zone }}"
+          log_section "Validate: ${ZONE}"
           mkdir -p "$TF_PLUGIN_CACHE_DIR"
-          ZONE_DIR="envs/cloudflare/zones/${{ matrix.zone }}"
+          ZONE_DIR="envs/cloudflare/zones/${ZONE}"
 
           if ! grep -qE '^\s*"[^"]+"\s*=' "${ZONE_DIR}/variables.auto.tfvars" 2>/dev/null; then
-            log_info "No domains configured in ${{ matrix.zone }} — skipping."
+            log_info "No domains configured in ${ZONE} — skipping."
             exit 0
           fi
 
@@ -190,12 +234,12 @@ jobs:
           terragrunt validate --non-interactive 2>&1 | tee /tmp/validate.log
           EXIT_CODE=${PIPESTATUS[0]}
 
-          echo "### Validation: ${{ matrix.zone }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Validation: ${ZONE}" >> "$GITHUB_STEP_SUMMARY"
           if [ "$EXIT_CODE" -eq 0 ]; then
-            log_success "Validation passed: ${{ matrix.zone }}"
+            log_success "Validation passed: ${ZONE}"
             echo "✅ Passed" >> "$GITHUB_STEP_SUMMARY"
           else
-            log_error "Validation failed: ${{ matrix.zone }}"
+            log_error "Validation failed: ${ZONE}"
             echo "❌ Failed" >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
             cat /tmp/validate.log >> "$GITHUB_STEP_SUMMARY"
@@ -214,12 +258,17 @@ jobs:
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     continue-on-error: true
+    permissions:
+      contents: read
+      pull-requests: write # for the checklist comment
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up IaC tooling
-        uses: ./.github/actions/setup-iac
+        uses: $/.github/actions/setup-iac
 
       - name: Collect checklist
         id: collect
@@ -241,19 +290,21 @@ jobs:
   # ── Summary gate — single status check for branch protection ─────────────
   validate-complete:
     name: Validate complete
-    needs: [version-pins, hygiene, script-logic, detect-zones, test, validate]
+    needs: [version-pins, hygiene, script-logic, workflow-audit, detect-zones, test, validate]
     if: always()
     runs-on: ubuntu-24.04
     steps:
       - name: Check results
+        env:
+          pins: ${{ needs.version-pins.result }}
+          hygiene: ${{ needs.hygiene.result }}
+          script_logic: ${{ needs.script-logic.result }}
+          audit: ${{ needs.workflow-audit.result }}
+          detect: ${{ needs.detect-zones.result }}
+          tests: ${{ needs.test.result }}
+          validate: ${{ needs.validate.result }}
+          any_changes: ${{ needs.detect-zones.outputs.any_changes }}
         run: |
-          pins="${{ needs.version-pins.result }}"
-          hygiene="${{ needs.hygiene.result }}"
-          script_logic="${{ needs.script-logic.result }}"
-          detect="${{ needs.detect-zones.result }}"
-          tests="${{ needs.test.result }}"
-          validate="${{ needs.validate.result }}"
-          any_changes="${{ needs.detect-zones.outputs.any_changes }}"
 
           if [ "$pins" != "success" ]; then
             echo "Version pins disagree between workflows (result: $pins)."
@@ -265,6 +316,10 @@ jobs:
           fi
           if [ "$script_logic" != "success" ]; then
             echo "Script decision logic tests failed (result: $script_logic)."
+            exit 1
+          fi
+          if [ "$audit" != "success" ]; then
+            echo "Workflow audit failed (result: $audit)."
             exit 1
           fi
           if [ "$detect" != "success" ]; then

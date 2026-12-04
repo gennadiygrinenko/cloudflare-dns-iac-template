@@ -22,7 +22,7 @@ setup() {
   GHOUT="${WORK}/github_output"
   : >"$GHOUT"
   mkdir -p "${ROOT}/.github/workflows" "${ROOT}/.github/actions/setup-iac" "${WORK}/bin"
-  printf '[tools]\nterraform  = "1.16.0"\nterragrunt = "1.1.4"\ntflint     = "0.64.0"\ntrivy      = "0.74.0"\n' >"${ROOT}/mise.toml"
+  printf '[tools]\nterraform  = "1.16.0"\nterragrunt = "1.1.4"\ntflint     = "0.64.0"\nzizmor     = "1.32.0"\n' >"${ROOT}/mise.toml"
   printf 'name: security\non: push\njobs: {}\n' >"${ROOT}/.github/workflows/security.yml"
   printf 'name: validate\non: push\njobs: {}\n' >"${ROOT}/.github/workflows/validate.yml"
   printf 'name: x\ninputs:\n  cache-key-files:\n    default: "**/versions.tf"\nruns: {using: composite, steps: []}\n' >"${ROOT}/.github/actions/setup-iac/action.yml"
@@ -34,7 +34,7 @@ setup() {
 awk -v t="\$2" '\$1 == t { print \$2 }' "${WORK}/latest.txt"
 STUB
   chmod +x "${WORK}/bin/mise"
-  latest terraform 1.16.0; latest terragrunt 1.1.4; latest tflint 0.64.0; latest trivy 0.74.0
+  latest terraform 1.16.0; latest terragrunt 1.1.4; latest tflint 0.64.0; latest zizmor 1.32.0
 }
 teardown() { rm -rf "$WORK"; }
 
@@ -62,16 +62,16 @@ check "and reports no change"                                       "false" "$(c
 check "and leaves mise.toml byte-identical"                          "yes"   "$([ "$before" = "$(cat "${ROOT}/mise.toml")" ] && echo yes || echo no)"
 teardown
 
-setup; : >"${WORK}/latest.txt"; latest terraform 1.16.1; latest terragrunt 1.1.4; latest tflint 0.64.0; latest trivy 0.74.0; run_refresh
+setup; : >"${WORK}/latest.txt"; latest terraform 1.16.1; latest terragrunt 1.1.4; latest tflint 0.64.0; latest zizmor 1.32.0; run_refresh
 check "a newer terraform rewrites its line in mise.toml"            "1.16.1" "$(pin terraform)"
 check "and only its line"                                           "1.1.4"  "$(pin terragrunt)"
 check "and reports a change"                                        "true"   "$(changed)"
 check "with a release-notes link for the right repository"          "yes"    "$(summary_has 'hashicorp/terraform/releases/tag/v1.16.1')"
 teardown
 
-setup; wf_before="$(cat "${ROOT}"/.github/workflows/*.yml)"; : >"${WORK}/latest.txt"; latest terraform 1.16.0; latest terragrunt 1.1.4; latest tflint 0.64.0; latest trivy 0.75.0; run_refresh
-check "a newer Trivy rewrites its line in mise.toml"                "0.75.0" "$(pin trivy)"
-check "and the summary links Trivy's release notes"                 "yes"    "$(summary_has 'aquasecurity/trivy/releases/tag/v0.75.0')"
+setup; wf_before="$(cat "${ROOT}"/.github/workflows/*.yml)"; : >"${WORK}/latest.txt"; latest terraform 1.16.0; latest terragrunt 1.1.4; latest tflint 0.64.0; latest zizmor 1.33.0; run_refresh
+check "a newer zizmor rewrites its line in mise.toml"               "1.33.0" "$(pin zizmor)"
+check "and the summary links zizmor's release notes"                "yes"    "$(summary_has 'zizmorcore/zizmor/releases/tag/v1.33.0')"
 # GITHUB_TOKEN may not push edits to .github/workflows/; a refresh that writes
 # there fails at push time, after every check in the run has passed.
 check "and no workflow file is touched"                             "yes"    "$([ "$wf_before" = "$(cat "${ROOT}"/.github/workflows/*.yml)" ] && echo yes || echo no)"

@@ -74,7 +74,9 @@ jobs:
       zones: ${{ steps.detect.outputs.zones }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: List zones with domains
         id: detect
         run: bash .github/scripts/detect-zones.sh
@@ -91,10 +93,12 @@ jobs:
         zone: ${{ fromJson(needs.detect-zones.outputs.zones) }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up IaC tooling
-        uses: ./.github/actions/setup-iac
+        uses: $/.github/actions/setup-iac
 
       - name: Plan — ${{ matrix.zone }}
         id: plan
@@ -104,12 +108,13 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET: ${{ vars.R2_BUCKET }}
+          ZONE: ${{ matrix.zone }}
         run: |
           mkdir -p "$TF_PLUGIN_CACHE_DIR"
-          bash .github/scripts/plan-zone.sh "envs/cloudflare/zones/${{ matrix.zone }}"
+          bash .github/scripts/plan-zone.sh "envs/cloudflare/zones/${ZONE}"
 
       - name: Upload plan artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tfplan-${{ matrix.zone }}-${{ github.run_id }}
           path: |
@@ -140,15 +145,17 @@ jobs:
       cancel-in-progress: false
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up IaC tooling
-        uses: ./.github/actions/setup-iac
+        uses: $/.github/actions/setup-iac
 
       # No continue-on-error: the plan job always uploads either a plan or a
       # NO_CHANGES marker, so a failed download is a real failure.
       - name: Download plan artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: tfplan-${{ matrix.zone }}-${{ github.run_id }}
           path: envs/cloudflare/zones/${{ matrix.zone }}/
@@ -160,4 +167,5 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET: ${{ vars.R2_BUCKET }}
-        run: bash .github/scripts/apply-zone.sh "envs/cloudflare/zones/${{ matrix.zone }}"
+          ZONE: ${{ matrix.zone }}
+        run: bash .github/scripts/apply-zone.sh "envs/cloudflare/zones/${ZONE}"

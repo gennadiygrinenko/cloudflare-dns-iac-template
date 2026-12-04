@@ -24,9 +24,16 @@ ZONE_DIR="${ZONES_DIR}/${ZONE}"
 # Resources for one domain carry two key shapes: ["domain"] for the zone, its
 # settings and rulesets, and ["domain__type__name__hash"] for DNS records.
 # Anchor on the opening bracket and quote, then accept either ending.
+#
+# A state that cannot be read is not an empty one. With the listing piped
+# straight into grep and its stderr discarded, an expired token read as "domain
+# not in state": remove-domain reported success having removed nothing, and
+# move-domain went on to import into the target while the source still held
+# the domain.
 domain_resources() {
-  local escaped="${DOMAIN//./\\.}"
-  terragrunt state list 2>/dev/null | grep -E "\[\"${escaped}(\"|__)" || true
+  local escaped="${DOMAIN//./\\.}" listing
+  listing="$(terragrunt state list)" || error_exit 1 "Could not read state in $(pwd) — refusing to treat it as empty."
+  grep -E "\[\"${escaped}(\"|__)" <<<"$listing" || true
 }
 
 get_zone_id() {
