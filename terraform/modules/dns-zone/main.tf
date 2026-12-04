@@ -401,6 +401,29 @@ resource "cloudflare_zone_setting" "rocket_loader" {
 }
 
 # -------------------------------------------------------------------
+# DNSSEC (optional, when dnssec is set)
+#
+# Signing is half of it: the zone validates only once the DS record from the
+# dnssec_ds_records output is published at the registrar. The other direction
+# is the dangerous one. With a DS at the registrar and signing off, validating
+# resolvers answer SERVFAIL for the whole domain — and destroying this
+# resource turns signing off, which is what the provider's delete does. So it
+# cannot be destroyed: deleting the line fails the plan instead of taking the
+# domain down, and `dnssec = false` is the way to turn it off, after the DS is
+# gone from the registrar and its TTL has run out.
+# -------------------------------------------------------------------
+resource "cloudflare_zone_dnssec" "this" {
+  for_each = { for domain, cfg in var.domains : domain => cfg if cfg.dnssec != null }
+
+  zone_id = cloudflare_zone.this[each.key].id
+  status  = each.value.dnssec ? "active" : "disabled"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# -------------------------------------------------------------------
 # DNS Records
 # -------------------------------------------------------------------
 resource "cloudflare_dns_record" "this" {

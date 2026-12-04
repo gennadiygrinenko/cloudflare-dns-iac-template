@@ -44,6 +44,24 @@ BOOLEAN_SETTINGS = [
 
 MUTATIONS: list[tuple[str, pathlib.Path, str, str]] = [
     (
+        "dnssec is managed on every zone, set or not",
+        MAIN,
+        "for_each = { for domain, cfg in var.domains : domain => cfg if cfg.dnssec != null }",
+        "for_each = { for domain, cfg in var.domains : domain => merge(cfg, { dnssec = coalesce(cfg.dnssec, false) }) }",
+    ),
+    (
+        "dnssec true and false are swapped",
+        MAIN,
+        'status  = each.value.dnssec ? "active" : "disabled"',
+        'status  = each.value.dnssec ? "disabled" : "active"',
+    ),
+    (
+        "the DS output lists zones being switched off too",
+        OUTPUTS,
+        "domain => dnssec.ds if var.domains[domain].dnssec }",
+        "domain => dnssec.ds }",
+    ),
+    (
         "pro plan default polish becomes off",
         MAIN,
         'pro = {\n      polish        = "lossless"',

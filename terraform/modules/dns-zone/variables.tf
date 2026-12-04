@@ -75,6 +75,12 @@ variable "domains" {
     # Paste only the key value (p=...), the full record is built automatically
     google_dkim_key = optional(string, null)
 
+    # DNSSEC. null leaves it unmanaged; true signs the zone; false turns
+    # signing off. It is three-valued on purpose: turning DNSSEC off is its own
+    # deliberate state, not what happens when the line is deleted — see the
+    # README before changing a true to anything else.
+    dnssec = optional(bool, null)
+
     # 301 redirect entire zone to another domain
     redirect_to = optional(string, null)
 
