@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.13.1] - 2026-12-04
+
+The pre-commit hooks, looked at the way the workflows were: one ran a different shellcheck than the pin said, and two could not pass on any checkout — in the half of the hooks CI skips, so nothing had reported either.
+
 ### Fixed
 
 - **The shellcheck hook ran a different shellcheck than `mise.toml` pins.** The hook came from `shellcheck-py`, which carried its own revision and has no 0.12 build, so the hygiene job checked scripts with 0.11 while the pin said 0.12 — the five pipefail warnings 0.12 raises were never raised in CI. The hook now runs the binary `mise.toml` installs, as the gitleaks hook does, and the second pin is gone
@@ -322,7 +326,8 @@ Configuration syntax is unchanged — existing `variables.auto.tfvars` files kee
 - Pre-commit hooks: `terraform_fmt`, `terraform_validate`, `terraform_tflint`, `terragrunt_fmt`, shellcheck
 - `CODEOWNERS` for required reviews on infrastructure changes
 
-[Unreleased]: https://github.com/gennadiygrinenko/cloudflare-dns-iac-template/compare/v2.13.0...HEAD
+[Unreleased]: https://github.com/gennadiygrinenko/cloudflare-dns-iac-template/compare/v2.13.1...HEAD
+[2.13.1]: https://github.com/gennadiygrinenko/cloudflare-dns-iac-template/compare/v2.13.0...v2.13.1
 [2.13.0]: https://github.com/gennadiygrinenko/cloudflare-dns-iac-template/compare/v2.12.0...v2.13.0
 [2.12.0]: https://github.com/gennadiygrinenko/cloudflare-dns-iac-template/compare/v2.11.0...v2.12.0
 [2.11.0]: https://github.com/gennadiygrinenko/cloudflare-dns-iac-template/compare/v2.10.0...v2.11.0
