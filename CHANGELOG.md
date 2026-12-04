@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The shellcheck hook ran a different shellcheck than `mise.toml` pins.** The hook came from `shellcheck-py`, which carried its own revision and has no 0.12 build, so the hygiene job checked scripts with 0.11 while the pin said 0.12 — the five pipefail warnings 0.12 raises were never raised in CI. The hook now runs the binary `mise.toml` installs, as the gitleaks hook does, and the second pin is gone
+
 ## [2.13.0] - 2026-12-04
 
 A review of the pipelines against this year's GitHub Actions compromises — `trivy-action` in March, `actions-cool` in May, `codfish/semantic-release-action` in June, all through version tags that were moved — found the workflows exposed in the same way, a security scan that scanned nothing here, and one more state operation that reported success without doing its work. The module gains opt-in DNSSEC, built so that deleting a line cannot switch signing off.
