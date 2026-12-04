@@ -64,6 +64,11 @@ generate "main" {
       value       = module.dns_zone.zone_name_servers
     }
 
+    output "dnssec_ds_records" {
+      description = "Map of domain name → DS record to publish at the registrar."
+      value       = module.dns_zone.dnssec_ds_records
+    }
+
     output "dns_records" {
       description = "Record inventory as the module resolved it, keyed by resource address key."
       value       = module.dns_zone.dns_records

@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 A review of the pipelines against this year's GitHub Actions compromises — `trivy-action` in March, `actions-cool` in May, `codfish/semantic-release-action` in June, all through version tags that were moved — found the workflows exposed in the same way, a security scan that scanned nothing here, and one more state operation that reported success without doing its work.
 
+### Added
+
+- **DNSSEC, opt-in.** `dnssec = true` signs a zone and the `dnssec_ds_records` output lists the DS record to publish at the registrar; `dnssec = false` turns signing off; leaving it out leaves the zone alone. The resource cannot be destroyed: the provider turns signing off on destroy, and with a DS record still at the registrar that makes the whole domain fail validation — so deleting the line fails the plan rather than doing it. The README has the order for turning it off. Not exercised against a live zone
+
 ### Security
 
 - **Actions are pinned to commit SHAs.** Every `uses:` named a tag (`actions/checkout@v7`, `jdx/mise-action@v5`), and those two run in the jobs that hold the Cloudflare token and the state keys. Dependabot keeps the pins and their version comments current. Turn on *Settings → Actions → General → Require actions to be pinned to a full-length commit SHA* to keep it that way

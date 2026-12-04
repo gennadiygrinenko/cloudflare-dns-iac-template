@@ -271,6 +271,46 @@ Two limits worth knowing, both deliberate:
 
 A managed child zone only answers if its parent delegates to it. If the parent is in the same `domains` map and has no `NS` record for the child, the case-2 record would be written into a zone nobody queries; that shows up in the `dmarc_report_delegation_warnings` output. Delegation configured outside this module is invisible here and is not reported.
 
+### DNSSEC
+
+```hcl
+"acme-corp.io" = {
+  dnssec = true
+}
+```
+
+`dnssec` has three values, and the difference between the last two matters:
+
+| Value | What the module does |
+|---|---|
+| omitted | Nothing. DNSSEC stays however the zone has it |
+| `true` | Signs the zone. The `dnssec_ds_records` output then holds the DS record to publish **at your registrar** — until it is there, nothing validates the signatures. Cloudflare Registrar publishes it by itself |
+| `false` | Turns signing off |
+
+**Turning it off is the step that can take the domain down.** While a DS record is still at the registrar, a zone that is no longer signed fails validation, and resolvers that validate answer SERVFAIL for every name in it. So, in this order:
+
+1. Remove the DS record at the registrar.
+2. Wait for the DS record's TTL to run out at the parent zone — check with `dig DS acme-corp.io`.
+3. Only then change `dnssec = true` to `dnssec = false`.
+
+Deleting the line instead does not turn it off: the resource cannot be destroyed, and the plan fails saying so. That is deliberate — the provider turns signing off when the resource is destroyed, and a deleted line should not be able to do that. To stop managing DNSSEC without changing it, remove the resource from state.
+
+Set `dnssec` after a zone has been adopted, not in the mirror configuration: Adopt zone refuses a plan that creates anything but zone settings.
+
+Not verified against a live zone: this repository has no Cloudflare account behind it. In particular, the API reports a zone as `pending` between signing and the DS record appearing, and whether the plan shows a change during that window is untested.
+
+### MTA-STS and TLS reporting
+
+Neither has a shortcut, because neither needs one. A TLS-RPT record is an ordinary TXT record:
+
+```hcl
+records = [
+  { type = "TXT", name = "_smtp._tls", value = "v=TLSRPTv1; rua=mailto:tls-reports@acme-corp.io" },
+]
+```
+
+MTA-STS is the same for its `_mta-sts` TXT record, but it also needs a policy file served over HTTPS from `mta-sts.<domain>`, and serving files is outside what a DNS module does.
+
 ### DNS record keys
 
 Each record is keyed as `{domain}__{type}__{name}__{hash12}`, where `hash12` is the first 12 hex characters of `sha256(value:priority)`. Domain, type, and name stay readable in plans; the hash is there so two payloads that only differ by `.` vs `_` cannot collide and silently drop a record.

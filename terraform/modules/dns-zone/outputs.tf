@@ -31,6 +31,11 @@ output "dmarc_report_delegation_warnings" {
   }
 }
 
+output "dnssec_ds_records" {
+  description = "Map of domain name → the DS record to publish at the registrar, for zones with dnssec = true. Until it is published there, the zone is signed but nothing validates it. Cloudflare Registrar publishes it by itself."
+  value       = { for domain, dnssec in cloudflare_zone_dnssec.this : domain => dnssec.ds if var.domains[domain].dnssec }
+}
+
 output "dns_records" {
   description = "Map of record key → the record as this module resolved it, before Cloudflare sees it. Known at plan time, so it is what you read when planning a `state mv` after a key change, or when checking what a shortcut expanded to."
   value = {

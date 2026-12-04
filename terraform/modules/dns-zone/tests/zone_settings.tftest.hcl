@@ -435,3 +435,41 @@ run "custom_firewall_rules_reach_the_ruleset_as_written" {
     error_message = "Custom rules belong in the custom firewall phase, not the managed one."
   }
 }
+
+# DNSSEC is the one setting where "off" can take a domain down: with a DS
+# record at the registrar and signing off, validating resolvers refuse the
+# zone. So unset, on and off are three different things, and unset must mean
+# the module does not touch it.
+run "dnssec_is_managed_only_where_it_is_set" {
+  command = plan
+
+  variables {
+    domains = {
+      "unmanaged.com" = {}
+      "signed.com"    = { dnssec = true }
+      "unsigned.com"  = { dnssec = false }
+    }
+  }
+
+  assert {
+    condition     = toset(keys(cloudflare_zone_dnssec.this)) == toset(["signed.com", "unsigned.com"])
+    error_message = "A zone that does not set dnssec gets no DNSSEC resource at all."
+  }
+
+  assert {
+    condition     = cloudflare_zone_dnssec.this["signed.com"].status == "active"
+    error_message = "dnssec = true signs the zone."
+  }
+
+  assert {
+    condition     = cloudflare_zone_dnssec.this["unsigned.com"].status == "disabled"
+    error_message = "dnssec = false turns signing off; it is not the same as leaving it unset."
+  }
+
+  # The DS record is for the registrar, and a zone being switched off has none
+  # worth publishing.
+  assert {
+    condition     = toset(keys(output.dnssec_ds_records)) == toset(["signed.com"])
+    error_message = "Only zones being signed are listed with a DS record to publish."
+  }
+}
