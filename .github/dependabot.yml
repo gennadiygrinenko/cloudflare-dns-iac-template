@@ -43,11 +43,12 @@ updates:
 
   # Pre-commit hook revisions. Neither ecosystem above sees them, so these were
   # the only pinned versions in the repo with nothing watching them at all --
-  # the hooks would go on running an old shellcheck or tflint wrapper
-  # indefinitely, and the first sign would be a lint rule that stopped firing.
-  # Grouped like the actions: no CI job runs pre-commit, and .pre-commit-config
-  # is outside Validate's path filter, so three separate pull requests would be
-  # three reviews of a diff nothing exercises.
+  # the hooks would go on running an old tflint wrapper indefinitely, and the
+  # first sign would be a lint rule that stopped firing. shellcheck and
+  # gitleaks are not among them: those hooks run the binaries mise.toml pins.
+  # Grouped like the actions. File hygiene runs the hooks on every pull
+  # request, the Terraform and Terragrunt ones excepted, so a bump of that
+  # wrapper is still a diff CI does not exercise -- run `make hooks-run`.
   - package-ecosystem: pre-commit
     directory: /
     schedule:
