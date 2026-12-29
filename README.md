@@ -47,12 +47,14 @@ It is aimed at whoever owns a handful to a few dozen domains: an in-house platfo
 │   ├── actions/
 │   │   └── setup-iac/            # Composite: installs the pinned Terraform + Terragrunt
 │   ├── scripts/
-│   │   ├── check-version-pins.sh # Fail when workflows disagree on a tool version
+│   │   ├── check-version-pins.sh # Fail when a tool is pinned outside mise.toml
 │   │   ├── common.sh             # Shared logging utilities (log_info, log_success, etc.)
 │   │   ├── detect-zones.sh       # Detect changed/all zones for CI matrix
 │   │   ├── dmarc-checklist.sh    # DMARC authorizations we cannot publish ourselves
 │   │   ├── apply-zone.sh         # Apply the plan a zone's plan step left behind
 │   │   ├── apply-refresh-patch.sh # Stage a refresh job's patch, refusing unexpected files
+│   │   ├── check-adoption-plan.sh # Refuse an adoption plan that would change anything
+│   │   ├── plan-record-imports.sh # Generate imports.tf for records already in Cloudflare
 │   │   ├── plan-state-moves.sh   # Generate moved.tf for records whose address changed
 │   │   ├── plan-zone.sh          # Plan one zone, leaving a plan file or a marker
 │   │   ├── refresh-locks.sh      # Move zone locks to the newest allowed provider
@@ -65,7 +67,8 @@ It is aimed at whoever owns a handful to a few dozen domains: an in-house platfo
 │       ├── deploy.yml            # main: plan → apply (with approval gate)
 │       ├── provider-lock.yml     # Monthly: refresh provider lock, open a PR
 │       ├── tool-versions.yml     # Monthly: refresh tool pins, open a PR
-│       └── state-ops.yml         # Manual: import/remove/move domain
+│       ├── state-ops.yml         # Manual: import/remove/move domain
+│       └── adopt-zone.yml        # Manual: adopt a live zone, imports only
 ├── docs/
 │   ├── DESIGN_DECISIONS.md       # Why the module is shaped this way
 │   └── PIPELINES.md              # What each workflow decides, and where it refuses to continue
@@ -414,7 +417,7 @@ make fmt
 # Run module logic tests (no Cloudflare account needed)
 make test
 
-# Break the module on purpose 49 ways and check the tests notice
+# Break the module on purpose 52 ways and check the tests notice
 make mutants
 
 # Work on a zone
