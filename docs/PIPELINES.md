@@ -96,5 +96,5 @@ environment approval are only exercised by a push to `main` with credentials
 present — which has happened once, in an instance, on 2026-09-04 (see the
 design notes).
 
-`make mutants` is the other half: it breaks the module 49 ways and checks the
+`make mutants` is the other half: it breaks the module 52 ways and checks the
 test suite notices. It runs by hand, deliberately — see the design notes.
